@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -236,7 +239,7 @@ private fun HomeScreen(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text("ProxyFlow", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text("分流代理 · 安全隧道", fontSize = 12.sp, color = TextSecondary)
+                Text("Secure Proxy Tunnel", fontSize = 12.sp, color = TextSecondary)
             }
         }
 
@@ -317,7 +320,7 @@ private fun HomeScreen(
                 onClick = { navController.navigate("tools") },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariant),
+                colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariant, contentColor = Primary),
             ) {
                 Icon(Icons.Default.Speed, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -327,7 +330,7 @@ private fun HomeScreen(
                 onClick = { navController.navigate("apps") },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariant),
+                colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariant, contentColor = Primary),
             ) {
                 Icon(Icons.Default.Apps, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -454,6 +457,22 @@ private fun ConfigEditScreen(
         }
     }
 
+    val save: () -> Unit = {
+        val cfg = (existing ?: ProxyConfig()).copy(
+            id = if (id == "new") java.util.UUID.randomUUID().toString() else id,
+            name = name.ifBlank { "未命名配置" },
+            host = host.trim(),
+            port = port.toIntOrNull() ?: 8080,
+            protocol = protocol,
+            routeMode = routeMode,
+            username = username,
+            password = password,
+            selectedApps = existing?.selectedApps ?: emptyList(),
+        )
+        viewModel.saveConfig(cfg)
+        navController.popBackStack()
+    }
+
     Scaffold(
         containerColor = Background,
         topBar = {
@@ -464,11 +483,22 @@ private fun ConfigEditScreen(
                         Icon(Icons.Default.ArrowBack, null)
                     }
                 },
+                actions = {
+                    Button(
+                        onClick = save,
+                        modifier = Modifier.padding(end = 4.dp),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("保存")
+                    }
+                },
             )
         },
     ) { pad ->
         Column(
-            Modifier.padding(pad).padding(20.dp).fillMaxSize(),
+            Modifier.padding(pad).padding(20.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             OutlinedTextField(
@@ -527,24 +557,12 @@ private fun ConfigEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(
-                onClick = {
-                    val cfg = (existing ?: ProxyConfig()).copy(
-                        id = if (id == "new") java.util.UUID.randomUUID().toString() else id,
-                        name = name.ifBlank { "未命名配置" },
-                        host = host.trim(),
-                        port = port.toIntOrNull() ?: 8080,
-                        protocol = protocol,
-                        routeMode = routeMode,
-                        username = username,
-                        password = password,
-                        selectedApps = existing?.selectedApps ?: emptyList(),
-                    )
-                    viewModel.saveConfig(cfg)
-                    navController.popBackStack()
-                },
+                onClick = save,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
             ) {
+                Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
                 Text("保存配置")
             }
         }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ProxyFlow 分流代理</string>
+    <string name="app_name">ProxyFlow</string>
     <string name="channel_name">VPN 连接状态</string>
     <string name="channel_description">显示代理连接状态与流量统计</string>
 </resources>

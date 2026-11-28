@@ -7,17 +7,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val Primary = Color(0xFF7C6CF6)
-val PrimaryLight = Color(0xFFA99BFF)
-val Secondary = Color(0xFF00D2FF)
-val Background = Color(0xFF0A0D17)
-val Surface = Color(0xFF141827)
-val SurfaceVariant = Color(0xFF1D2334)
-val TextPrimary = Color(0xFFE8EAF2)
-val TextSecondary = Color(0xFF9AA1B8)
-val Success = Color(0xFF00E0A4)
-val Danger = Color(0xFFFF5A6E)
-val Warning = Color(0xFFFFB74D)
+val Primary = Color(0xFF2563EB)
+val PrimaryLight = Color(0xFF60A5FA)
+val Secondary = Color(0xFF0891B2)
+val Background = Color(0xFFF4F6FA)
+val Surface = Color(0xFFFFFFFF)
+val SurfaceVariant = Color(0xFFE8ECF4)
+val TextPrimary = Color(0xFF1A1D26)
+val TextSecondary = Color(0xFF767E91)
+val Success = Color(0xFF16A34A)
+val Danger = Color(0xFFEF4444)
+val Warning = Color(0xFFF59E0B)
 
 private val DarkColors = darkColorScheme(
     primary = Primary,
@@ -42,20 +42,26 @@ private val DarkColors = darkColorScheme(
 private val LightColors = lightColorScheme(
     primary = Primary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5E0FF),
-    secondary = Color(0xFF007A99),
-    background = Color(0xFFF6F7FB),
-    onBackground = Color(0xFF161A2B),
-    surface = Color.White,
-    onSurface = Color(0xFF161A2B),
-    surfaceVariant = Color(0xFFEDEFF6),
-    onSurfaceVariant = Color(0xFF5C637A),
+    primaryContainer = Color(0xFFDCE7FF),
+    onPrimaryContainer = Color(0xFF1E3FA8),
+    secondary = Secondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD3EEF2),
+    onSecondaryContainer = Color(0xFF075C6B),
+    background = Background,
+    onBackground = TextPrimary,
+    surface = Surface,
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceVariant,
+    onSurfaceVariant = TextSecondary,
+    outline = Color(0xFFD7DCE7),
     error = Danger,
+    onError = Color.White,
 )
 
 @Composable
 fun ProxyFlowTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
