@@ -1,0 +1,3 @@
+-keep class com.proxyflow.app.** { *; }
+-keepattributes *Annotation*
+-dontwarn androidx.compose.**
