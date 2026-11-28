@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Link
@@ -47,6 +49,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,12 +57,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -239,7 +244,7 @@ private fun HomeScreen(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text("ProxyFlow", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text("Secure Proxy Tunnel", fontSize = 12.sp, color = TextSecondary)
+                Text("Secure Proxy Tunnel · v2.0", fontSize = 12.sp, color = TextSecondary)
             }
         }
 
@@ -349,7 +354,7 @@ private fun StatCard(
     tint: Color = Primary,
 ) {
     Card(
-        modifier = modifier,
+        modifier = modifier.border(1.dp, Color(0xFFE8ECF4), RoundedCornerShape(16.dp)),
         colors = CardDefaults.cardColors(containerColor = Surface),
         shape = RoundedCornerShape(16.dp),
     ) {
@@ -366,17 +371,33 @@ private fun StatCard(
 private fun ConfigsScreen(viewModel: MainViewModel, navController: NavController) {
     val configs by viewModel.configs.collectAsState()
     val activeId by viewModel.activeId.collectAsState()
+    var showImport by remember { mutableStateOf(false) }
+
     Column(Modifier.fillMaxSize().background(Background).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("代理配置", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
             Spacer(Modifier.weight(1f))
+            OutlinedButton(
+                onClick = { showImport = true },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary),
+            ) {
+                Icon(Icons.Default.ContentPaste, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("导入")
+            }
+            Spacer(Modifier.width(8.dp))
             Button(onClick = { navController.navigate("edit/new") }, shape = RoundedCornerShape(12.dp)) {
                 Icon(Icons.Default.Add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("新建")
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Text(
+            "导入支持 socks5:// 与 http(s):// 链接，一行一条",
+            fontSize = 11.sp, color = TextSecondary,
+        )
+        Spacer(Modifier.height(14.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(configs, key = { it.id }) { cfg ->
                 Card(
@@ -420,12 +441,75 @@ private fun ConfigsScreen(viewModel: MainViewModel, navController: NavController
             if (configs.isEmpty()) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) {
-                        Text("还没有配置，点击「新建」添加", color = TextSecondary)
+                        Text("还没有配置，点击「新建」或「导入」添加", color = TextSecondary)
                     }
                 }
             }
         }
     }
+
+    if (showImport) {
+        ImportDialog(
+            viewModel = viewModel,
+            onDismiss = { showImport = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ImportDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf<Pair<List<ProxyConfig>, List<String>>?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = Surface,
+        title = { Text("导入配置链接", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "每行一条，支持 socks5://user:pass@host:port 或 http(s)://host:port",
+                    fontSize = 12.sp, color = TextSecondary,
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it; preview = null },
+                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    label = { Text("粘贴链接") },
+                    maxLines = 8,
+                )
+                preview?.let { (ok, errs) ->
+                    if (ok.isNotEmpty()) {
+                        Text("可导入 ${ok.size} 条：", color = Success, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        ok.take(6).forEach {
+                            Text("· ${it.name}", color = TextSecondary, fontSize = 11.sp)
+                        }
+                        if (ok.size > 6) Text("…… 另有 ${ok.size - 6} 条", color = TextSecondary, fontSize = 11.sp)
+                    }
+                    errs.forEach { Text(it, color = Warning, fontSize = 11.sp) }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val result = preview ?: viewModel.parseLinks(text).also { preview = it }
+                    if (result.first.isNotEmpty()) {
+                        viewModel.saveConfigs(result.first)
+                        onDismiss()
+                    }
+                },
+            ) { Text("确认导入") }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                if (text.isBlank() || preview == null) onDismiss()
+                else preview = viewModel.parseLinks(text)
+            }) { Text("解析预览") }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -444,6 +528,8 @@ private fun ConfigEditScreen(
     var routeMode by remember { mutableStateOf(ProxyConfig.ROUTE_INCLUDE) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var pasteLink by remember { mutableStateOf("") }
+    var pasteHint by remember { mutableStateOf("") }
 
     LaunchedEffect(existing?.id) {
         existing?.let {
@@ -501,6 +587,49 @@ private fun ConfigEditScreen(
             Modifier.padding(pad).padding(20.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ContentPaste, null, Modifier.size(18.dp), tint = Primary)
+                        Spacer(Modifier.width(6.dp))
+                        Text("从链接填充", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+                    OutlinedTextField(
+                        value = pasteLink, onValueChange = { pasteLink = it; pasteHint = "" },
+                        label = { Text("socks5:// 或 http(s):// 链接") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = {
+                                val result = com.proxyflow.app.data.ConfigLinkParser.parse(pasteLink)
+                                val cfg = result.config
+                                if (cfg != null) {
+                                    name = cfg.name
+                                    host = cfg.host
+                                    port = cfg.port.toString()
+                                    protocol = cfg.protocol
+                                    username = cfg.username
+                                    password = cfg.password
+                                    pasteHint = "已填充，请检查后保存"
+                                } else {
+                                    pasteHint = result.error ?: "解析失败"
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                        ) { Text("解析并填充") }
+                        Spacer(Modifier.width(10.dp))
+                        if (pasteHint.isNotBlank()) {
+                            Text(pasteHint, fontSize = 11.sp,
+                                color = if (pasteHint.startsWith("已填充")) Success else Warning)
+                        }
+                    }
+                }
+            }
             OutlinedTextField(
                 value = name, onValueChange = { name = it },
                 label = { Text("配置名称") }, singleLine = true, modifier = Modifier.fillMaxWidth(),

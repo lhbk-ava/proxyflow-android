@@ -44,6 +44,19 @@ class ConfigRepository(private val context: Context) {
         }
     }
 
+    suspend fun saveConfigs(configs: List<ProxyConfig>) {
+        if (configs.isEmpty()) return
+        context.configDataStore.edit { prefs ->
+            val list = parse(prefs[configsKey])
+            configs.forEach { cfg ->
+                val idx = list.indexOfFirst { it.id == cfg.id }
+                if (idx >= 0) list[idx] = cfg else list.add(cfg)
+            }
+            prefs[configsKey] = gson.toJson(list)
+            if (prefs[activeKey].isNullOrEmpty()) prefs[activeKey] = configs.first().id
+        }
+    }
+
     suspend fun deleteConfig(id: String) {
         context.configDataStore.edit { prefs ->
             val list = parse(prefs[configsKey]).filter { it.id != id }
